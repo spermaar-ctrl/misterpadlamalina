@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Malina</title>
+    <!-- EmailJS -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <script type="text/javascript">
+        (function(){ emailjs.init("Ojdnc_Ao_lzYzANud"); })();
+    </script>
+    <!-- IndexedDB -->
+    <script src="https://cdn.jsdelivr.net/npm/idb@7/build/umd.js"></script>
+    <style>
+        :root {
+            --malina1: #c30081;
+            --malina2: #e91e63;
+            --malina3: #ff4081;
+            --accent: var(--malina1);
+            --bg: #1e1e2a;
+            --sidebar: #151521;
+            --text: #f0e6ff;
+            --input-bg: #2a2a3a;
+            --msg-bg: #252535;
+            --channel-bg: #202030;
+        }
+        [data-theme="dark"] { --accent: #5865f2; --bg: #36393f; --sidebar: #2f3136; --input-bg: #40444b; --msg-bg: #40444b; --channel-bg: #36393f; }
+        [data-theme="midnight"] { --accent: #8a2be2; --bg: #0f0f1a; --sidebar: #0a0a12; --input-bg: #1a1a2a; --msg-bg: #1a1a2a; --channel-bg: #0f0f1a; }
+        [data-theme="light"] { --accent: #c30081; --bg: #ffffff; --sidebar: #f2f3f5; --text: #2c2c2c; --input-bg: #e3e5e8; --msg-bg: #f2f3f5; --channel-bg: #ffffff; }
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Whitney', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        body::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(45deg, var(--malina1), var(--malina2), var(--malina3), var(--malina1));
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+            opacity: 0.15;
+            z-index: -1;
+        }
+        @keyframes gradient { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .container {
+            width: 95%;
+            max-width: 1400px;
+            height: 95vh;
+            background: rgba(20,20,30,0.9);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(195,0,129,0.5);
+            display: flex;
+            backdrop-filter: blur(12px);
+        }
+        #auth-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(15,15,25,0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            animation: fadeIn 0.5s;
+        }
+        @keyframes fadeIn { from {opacity: 0;} to {opacity: 1;} }
+        .logo {
+            font-size: 56px;
+            font-weight: bold;
+            background: linear-gradient(90deg, var(--malina1), var(--malina3));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: glow 2s ease-in-out infinite alternate;
+            margin-bottom: 30px;
+        }
+        @keyframes glow { from { text-shadow: 0 0 15px var(--malina2); } to { text-shadow: 0 0 35px var(--malina3); } }
+        input[type="email"], input[type="text"] {
+            width: 320px;
+            padding: 14px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 8px;
+            background: var(--input-bg);
+            color: var(--text);
+            font-size: 16px;
+        }
+        button {
+            padding: 14px 30px;
+            background: linear-gradient(90deg, var(--accent), var(--malina3));
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover { transform: scale(1.05); box-shadow: 0 0 20px var(--malina3); }
+        button.small { padding: 8px 16px; font-size: 14px; margin: 0 4px; }
+        #sidebar {
+            width: 280px;
+            background: var(--sidebar);
+            display: flex;
+            flex-direction: column;
+        }
+        #channels-list, #friends-list, #requests-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        .category {
+            padding: 8px 12px;
+            font-size: 12px;
+            text-transform: uppercase;
+            color: #aaa;
+        }
+        .channel, .friend {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 4px;
+        }
+        .channel:hover, .friend:hover, .channel.active, .friend.active {
+            background: rgba(195,0,129,0.3);
+        }
+        .channel-name::before { content: '# '; }
+        .friend-avatar, .channel-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin-right: 12px;
+            background: var(--accent);
+            object-fit: cover;
+        }
+        .friend-name, .channel-name {
+            font-weight: 600;
+        }
+        .online { color: #43b581; font-size: 12px; }
+        #main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        #header {
+            height: 48px;
+            background: linear-gradient(90deg, var(--accent), var(--malina3));
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        #call-controls {
+            display: none;
+            align-items: center;
+        }
+        #call-controls button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin-left: 10px;
+            background: rgba(0,0,0,0.4);
+        }
+        #mute-btn.muted { background: #f04747; }
+        #chat {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        .message {
+            display: flex;
+            margin-bottom: 16px;
+            max-width: 80%;
+            align-self: flex-start;
+        }
+        .message.own {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin: 0 12px;
+            object-fit: cover;
+        }
+        .message-content {
+            background: var(--msg-bg);
+            padding: 10px 14px;
+            border-radius: 18px;
+            max-width: 100%;
+        }
+        .message.own .message-content {
+            background: var(--accent);
+            color: white;
+        }
+        .username {
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 4px;
+            background: linear-gradient(90deg, var(--accent), var(--malina3));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .voice-audio {
+            width: 300px;
+        }
+        #input-area {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            background: var(--bg);
+        }
+        #message-input {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 24px;
+            background: var(--input-bg);
+            border: none;
+            color: var(--text);
+            font-size: 16px;
+        }
+        #voice-btn, #call-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--accent);
+            margin-left: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 20px;
+            color: white;
+        }
+        #add-friend-area {
+            display: flex;
+            padding: 0 12px 8px;
+        }
+        #friend-search {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px 0 0 8px;
+            border: none;
+            background: var(--input-bg);
+            color: var(--text);
+        }
+        #add-friend {
+            border-radius: 0 8px 8px 0;
+            padding: 10px 16px;
+        }
+        #requests-list .friend {
+            justify-content: space-between;
+        }
+        #settings-panel {
+            position: absolute;
+            right: 20px;
+            top: 70px;
+            background: var(--sidebar);
+            padding: 20px;
+            border-radius: 12px;
+            width: 340px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.6);
+            display: none;
+            z-index: 200;
+        }
+        #avatar-preview {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin: 10px 0;
+        }
+        #call-status {
+            position: absolute;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            padding: 10px 20px;
+            border-radius: 8px;
+            color: white;
+            display: none;
+            z-index: 300;
+        }
+    </style>
+</head>
+<body data-theme="malina">
+    <div id="auth-screen">
+        <h1 class="logo">Malina</h1>
+        <input type="email" id="email" placeholder="Твоя настоящая почта">
+        <input type="text" id="code" placeholder="Код из письма" style="display:none;">
+        <input type="text" id="nickname" placeholder="Выбери уникальный ник" style="display:none;">
+        <button id="auth-btn">Зарегистрироваться / Войти</button>
+        <p id="status" style="margin-top:20px; color:#ff6b6b;"></p>
+    </div>
+
+    <div class="container" id="messenger" style="display:none;">
+        <div id="sidebar">
+            <div style="padding:20px; text-align:center; font-size:22px; font-weight:bold; color:var(--accent);">Malina</div>
+            
+            <div class="category">Каналы</div>
+            <div id="channels-list"></div>
+            <div style="padding:0 12px;">
+                <input type="text" id="channel-id" placeholder="ID канала или ссылка">
+                <button id="join-channel" style="width:100%; margin:8px 0;">Присоединиться</button>
+            </div>
+
+            <div class="category">Друзья</div>
+            <div id="add-friend-area">
+                <input type="text" id="friend-search" placeholder="Ник друга">
+                <button id="add-friend">Добавить</button>
+            </div>
+            <div id="friends-list"></div>
+
+            <div class="category">Заявки в друзья</div>
+            <div id="requests-list"></div>
+
+            <button id="settings-btn" style="margin:12px; padding:12px; background:var(--accent);">Настройки ⚙️</button>
+        </div>
+
+        <div id="main">
+            <div id="header">
+                <span id="chat-title"># общий</span>
+                <div id="call-controls">
+                    <button id="mute-btn" title="Выключить микрофон">🎤</button>
+                    <button id="end-call-btn" title="Завершить звонок">📞</button>
+                </div>
+                <button id="call-btn" style="display:none;">📞 Позвонить</button>
+            </div>
+            <div id="chat"></div>
+            <div id="input-area">
+                <input type="text" id="message-input" placeholder="Напиши сообщение...">
+                <div id="voice-btn" title="Зажми для записи">🎙️</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="call-status">Звонок активен...</div>
+
+    <div id="settings-panel">
+        <h3>Настройки</h3>
+        <p>Никнейм:</p>
+        <input type="text" id="new-nickname" placeholder="Новый ник">
+        <button id="change-nick-btn" class="small">Сменить</button>
+        <p id="nick-status" style="color:#ff6b6b;"></p>
+        
+        <p>Аватарка:</p>
+        <input type="file" id="avatar-upload" accept="image/*">
+        <img id="avatar-preview" src="">
+        
+        <p>Тема:</p>
+        <select id="theme-select">
+            <option value="malina">Malina (малиновый)</option>
+            <option value="dark">Dark</option>
+            <option value="midnight">Midnight</option>
+            <option value="light">Light</option>
+        </select>
+        <br><br>
+        <button id="logout-btn">Выйти из аккаунта</button>
+        <button onclick="document.getElementById('settings-panel').style.display='none'">Закрыть</button>
+    </div>
+
+    <script>
+        // ==== Хранилища ====
+        const dbPromise = idb.openDB('malinaDB', 1, {
+            upgrade(db) {
+                db.createObjectStore('voices', { keyPath: 'id', autoIncrement: true });
+            }
+        });
+
+        let users = JSON.parse(localStorage.getItem('malina_users') || '{}');
+        let currentUser = JSON.parse(localStorage.getItem('malina_current') || null);
+        let currentIP = localStorage.getItem('malina_ip');
+
+        let channels = JSON.parse(localStorage.getItem('malina_channels') || '{"general":{"name":"общий","messages":[]}}');
+        let channelMembers = JSON.parse(localStorage.getItem('malina_channel_members') || '{"general":["all"]}');
+        let friendRequests = JSON.parse(localStorage.getItem('malina_friend_requests') || '{}'); // { "from": ["to1","to2"] }
+        let friends = JSON.parse(localStorage.getItem('malina_friends') || '{}'); // { "nick": ["friend1","friend2"] }
+
+        // Бот HelperMalina с аватаркой малины
+        const botAvatar = "https://img.freepik.com/premium-vector/bright-neon-sign-depicting-blackberry-with-green-leaves-black-background_96318-202384.jpg";
+        if (!users['helper@malina']) {
+            users['helper@malina'] = { nickname: 'HelperMalina', avatar: botAvatar, bot: true };
+            localStorage.setItem('malina_users', JSON.stringify(users));
+        } else if (users['helper@malina']) {
+            users['helper@malina'].avatar = botAvatar;
+            localStorage.setItem('malina_users', JSON.stringify(users));
+        }
+
+        const authScreen = document.getElementById('auth-screen');
+        const messenger = document.getElementById('messenger');
+        const status = document.getElementById('status');
+        const chat = document.getElementById('chat');
+        const msgInput = document.getElementById('message-input');
+        const friendsList = document.getElementById('friends-list');
+        const channelsList = document.getElementById('channels-list');
+        const requestsList = document.getElementById('requests-list');
+        const chatTitle = document.getElementById('chat-title');
+        let currentChat = 'general'; // ID канала или ник друга
+        let isCallActive = false;
+        let localStream = null;
+        let muted = false;
+
+        // ==== IP ====
+        async function getIP() {
+            try {
+                const res = await fetch('https://api.ipify.org?format=json');
+                return (await res.json()).ip;
+            } catch { return 'unknown'; }
+        }
+
+        // ==== Автовход ====
+        (async () => {
+            if (currentUser) {
+                const ip = await getIP();
+                if (ip === currentIP) {
+                    authScreen.style.display = 'none';
+                    messenger.style.display = 'flex';
+                    loadApp();
+                } else {
+                    status.textContent = 'IP изменился — требуется повторный вход';
+                    status.style.color = '#ff6b6b';
+                }
+            }
+        })();
+
+        // ==== Авторизация ====
+        document.getElementById('auth-btn').onclick = async () => {
+            const email = document.getElementById('email').value.trim();
+            if (!email || !email.includes('@')) return status.textContent = 'Неверная почта';
+
+            const codeInp = document.getElementById('code');
+            const nickInp = document.getElementById('nickname');
+
+            if (!codeInp.value) {
+                const code = Math.floor(100000 + Math.random() * 900000).toString();
+                if (users[email]) {
+                    users[email].tempCode = code;
+                } else {
+                    users[email] = { tempCode: code, nickname: null, avatar: '' };
+                }
+                localStorage.setItem('malina_users', JSON.stringify(users));
+                await emailjs.send("service_12yj7na", "template_87qrvf3", { to_email: email, code });
+                status.textContent = 'Код отправлен на почту!';
+                status.style.color = '#a0ffa0';
+                codeInp.style.display = 'block';
+                if (!users[email].nickname) nickInp.style.display = 'block';
+            } else {
+                if (users[email]?.tempCode === codeInp.value) {
+                    if (!users[email].nickname) {
+                        const nick = nickInp.value.trim();
+                        if (!nick) return status.textContent = 'Выбери ник';
+                        if (Object.values(users).some(u => u.nickname === nick && !u.bot)) return status.textContent = 'Ник занят';
+                        users[email].nickname = nick;
+                    }
+                    delete users[email].tempCode;
+                    localStorage.setItem('malina_users', JSON.stringify(users));
+
+                    currentUser = { email, nickname: users[email].nickname, avatar: users[email].avatar || '' };
+                    localStorage.setItem('malina_current', JSON.stringify(currentUser));
+                    localStorage.setItem('malina_ip', await getIP());
+
+                    // Инициализация друзей для нового пользователя
+                    if (!friends[currentUser.nickname]) friends[currentUser.nickname] = [];
+                    localStorage.setItem('malina_friends', JSON.stringify(friends));
+
+                    authScreen.style.display = 'none';
+                    messenger.style.display = 'flex';
+                    loadApp();
+                } else {
+                    status.textContent = 'Неверный код';
+                }
+            }
+        };
+
+        // ==== Загрузка приложения ====
+        function loadApp() {
+            loadTheme();
+            loadChannels();
+            loadFriendsAndRequests();
+            loadChat('general');
+            setupVoiceRecording();
+            setupSettings();
+            setupCall();
+        }
+
+        function loadChannels() {
+            channelsList.innerHTML = '';
+            Object.keys(channels).forEach(id => {
+                const div = document.createElement('div');
+                div.className = 'channel' + (currentChat === id ? ' active' : '');
+                div.innerHTML = `
+                    <div class="channel-avatar" style="background-image:url(${botAvatar})"></div>
+                    <div class="channel-name">${channels[id].name}</div>
+                `;
+                div.onclick = () => {
+                    switchChat(id, channels[id].name);
+                    document.getElementById('call-btn').style.display = 'none';
+                };
+                channelsList.appendChild(div);
+            });
+        }
+
+        function loadFriendsAndRequests() {
+            friendsList.innerHTML = '';
+            requestsList.innerHTML = '';
+
+            // Бот всегда в друзьях
+            if (!friends[currentUser.nickname].includes('HelperMalina')) {
+                friends[currentUser.nickname].push('HelperMalina');
+                localStorage.setItem('malina_friends', JSON.stringify(friends));
+            }
+
+            // Друзья
+            (friends[currentUser.nickname] || []).forEach(nick => {
+                const u = Object.values(users).find(u => u.nickname === nick) || {avatar: botAvatar};
+                addFriendToList(nick, u.avatar || '');
+            });
+
+            // Заявки
+            (friendRequests[currentUser.nickname] || []).forEach(nick => {
+                const u = Object.values(users).find(u => u.nickname === nick);
+                if (u) {
+                    const div = document.createElement('div');
+                    div.className = 'friend';
+                    div.innerHTML = `
+                        <img class="friend-avatar" src="${u.avatar || ''}" alt="${nick[0]}">
+                        <div class="friend-name">${nick}</div>
+                        <div>
+                            <button class="small" onclick="acceptRequest('${nick}')">Принять</button>
+                            <button class="small" style="background:#f04747;" onclick="declineRequest('${nick}')">Отклонить</button>
+                        </div>
+                    `;
+                    requestsList.appendChild(div);
+                }
+            });
+        }
+
+        function addFriendToList(nick, avatar) {
+            const div = document.createElement('div');
+            div.className = 'friend' + (currentChat === nick ? ' active' : '');
+            div.innerHTML = `
+                <img class="friend-avatar" src="${avatar || ''}" alt="${nick[0]}">
+                <div>
+                    <div class="friend-name">${nick}</div>
+                    <small class="online">Онлайн</small>
+                </div>
+            `;
+            div.onclick = () => {
+                switchChat(nick, nick);
+                document.getElementById('call-btn').style.display = 'block';
+            };
+            friendsList.appendChild(div);
+        }
+
+        function switchChat(id, title) {
+            document.querySelectorAll('.channel,.friend').forEach(el => el.classList.remove('active'));
+            currentChat = id;
+            chatTitle.textContent = title;
+            loadChat(id);
+        }
+
+        // ==== Чат ====
+        function loadChat(target) {
+            chat.innerHTML = '';
+            const msgs = channels[target]?.messages || [];
+            msgs.forEach(addMessageToChat);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function addMessageToChat(msg) {
+            const u = Object.values(users).find(u => u.nickname === msg.nick) || {avatar: botAvatar};
+            const div = document.createElement('div');
+            div.className = `message ${msg.nick === currentUser.nickname ? 'own' : ''}`;
+            div.innerHTML = `
+                <img class="message-avatar" src="${u.avatar || ''}" alt="${msg.nick[0]}">
+                <div class="message-content">
+                    <div class="username">${msg.nick}</div>
+                    ${msg.voice ? `<audio class="voice-audio" controls src="${msg.voice}"></audio>` : `<div>${msg.text || ''}</div>`}
+                </div>
+            `;
+            chat.appendChild(div);
+        }
+
+        // ==== Отправка ====
+        msgInput.addEventListener('keypress', e => {
+            if (e.key === 'Enter' && msgInput.value.trim()) {
+                sendMessage(msgInput.value.trim());
+                msgInput.value = '';
+            }
+        });
+
+        function sendMessage(text) {
+            const msg = {
+                nick: currentUser.nickname,
+                text,
+                avatar: currentUser.avatar,
+                time: Date.now()
+            };
+
+            if (!channels[currentChat]) channels[currentChat] = {name: currentChat, messages: []};
+            channels[currentChat].messages.push(msg);
+            localStorage.setItem('malina_channels', JSON.stringify(channels));
+
+            if (currentChat === 'HelperMalina') {
+                setTimeout(() => botReply(text), 1000);
+            }
+
+            addMessageToChat(msg);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        async function sendVoice(blob) {
+            const db = await dbPromise;
+            const id = await db.add('voices', blob);
+            const url = URL.createObjectURL(blob);
+            const msg = {
+                nick: currentUser.nickname,
+                voice: url,
+                avatar: currentUser.avatar,
+                time: Date.now(),
+                blobId: id
+            };
+
+            if (!channels[currentChat]) channels[currentChat] = {name: currentChat, messages: []};
+            channels[currentChat].messages.push(msg);
+            localStorage.setItem('malina_channels', JSON.stringify(channels));
+
+            addMessageToChat(msg);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        // ==== Голосовые сообщения ====
+        let mediaRecorder;
+        let audioChunks = [];
+        function setupVoiceRecording() {
+            const voiceBtn = document.getElementById('voice-btn');
+            voiceBtn.onmousedown = async () => {
+                audioChunks = [];
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                mediaRecorder.start();
+                voiceBtn.textContent = '🔴';
+                mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+            };
+            voiceBtn.onmouseup = () => {
+                if (mediaRecorder) {
+                    mediaRecorder.stop();
+                    voiceBtn.textContent = '🎙️';
+                    mediaRecorder.onstop = () => {
+                        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                        sendVoice(blob);
+                    };
+                }
+            };
+            // Поддержка touch
+            voiceBtn.ontouchstart = voiceBtn.onmousedown;
+            voiceBtn.ontouchend = voiceBtn.onmouseup;
+        }
+
+        // ==== Бот ====
+        function botReply(text) {
+            const lower = text.toLowerCase();
+            let reply = 'Не понял вопрос 😅 Напиши: помощь';
+            if (lower.includes('помощь')) {
+                reply = 'Я HelperMalina 🤖\n• как не потерять аккаунт\n• как добавить друга\n• как сменить ник\n• как сменить аватарку\n• как присоединиться к каналу';
+            } else if (lower.includes('не потерять аккаунт')) {
+                reply = 'Аккаунт привязан к почте и IP. При смене IP — введи код заново.';
+            } else if (lower.includes('добавить друга')) {
+                reply = 'Введи ник в поле сверху и нажми "Добавить" — уйдёт заявка.';
+            } else if (lower.includes('сменить ник')) {
+                reply = 'Зайди в Настройки → введи новый ник → Сменить';
+            } else if (lower.includes('сменить аватарку')) {
+                reply = 'Настройки → выбери фото';
+            } else if (lower.includes('присоединиться к каналу')) {
+                reply = 'Введи ID канала (или ссылку malina://channel/ID) в поле под каналами';
+            }
+
+            const botMsg = {
+                nick: 'HelperMalina',
+                text: reply,
+                time: Date.now()
+            };
+            channels['HelperMalina'].messages.push(botMsg);
+            localStorage.setItem('malina_channels', JSON.stringify(channels));
+            addMessageToChat(botMsg);
+        }
+
+        // ==== Друзья ====
+        document.getElementById('add-friend').onclick = () => {
+            const nick = document.getElementById('friend-search').value.trim();
+            if (!nick || nick === currentUser.nickname || nick === 'HelperMalina') return;
+            if (friends[currentUser.nickname].includes(nick)) return;
+
+            // Отправляем заявку
+            if (!friendRequests[nick]) friendRequests[nick] = [];
+            if (!friendRequests[nick].includes(currentUser.nickname)) {
+                friendRequests[nick].push(currentUser.nickname);
+                localStorage.setItem('malina_friend_requests', JSON.stringify(friendRequests));
+            }
+            document.getElementById('friend-search').value = '';
+            status.textContent = 'Заявка отправлена!';
+            setTimeout(() => status.textContent = '', 3000);
+        };
+
+        window.acceptRequest = (nick) => {
+            if (!friends[currentUser.nickname]) friends[currentUser.nickname] = [];
+            if (!friends[nick]) friends[nick] = [];
+            friends[currentUser.nickname].push(nick);
+            friends[nick].push(currentUser.nickname);
+            localStorage.setItem('malina_friends', JSON.stringify(friends));
+
+            friendRequests[currentUser.nickname] = (friendRequests[currentUser.nickname] || []).filter(n => n !== nick);
+            localStorage.setItem('malina_friend_requests', JSON.stringify(friendRequests));
+
+            // Создаём личный канал
+            const chatId = [currentUser.nickname, nick].sort().join('|');
+            if (!channels[chatId]) {
+                channels[chatId] = {name: nick, messages: []};
+                localStorage.setItem('malina_channels', JSON.stringify(channels));
+            }
+
+            loadFriendsAndRequests();
+        };
+
+        window.declineRequest = (nick) => {
+            friendRequests[currentUser.nickname] = (friendRequests[currentUser.nickname] || []).filter(n => n !== nick);
+            localStorage.setItem('malina_friend_requests', JSON.stringify(friendRequests));
+            loadFriendsAndRequests();
+        };
+
+        // ==== Присоединение к каналу ====
+        document.getElementById('join-channel').onclick = () => {
+            let input = document.getElementById('channel-id').value.trim();
+            if (input.startsWith('malina://channel/')) input = input.split('/').pop();
+            if (channels[input]) {
+                switchChat(input, channels[input].name);
+                document.getElementById('channel-id').value = '';
+            } else {
+                status.textContent = 'Канал не найден';
+            }
+        };
+
+        // ==== Звонки (WebRTC упрощённо — только аудио и мут) ====
+        async function setupCall() {
+            document.getElementById('call-btn').onclick = async () => {
+                if (isCallActive) return;
+                localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                isCallActive = true;
+                document.getElementById('call-controls').style.display = 'flex';
+                document.getElementById('call-status').style.display = 'block';
+                document.getElementById('call-btn').style.display = 'none';
+            };
+
+            document.getElementById('mute-btn').onclick = () => {
+                if (localStream) {
+                    muted = !muted;
+                    localStream.getAudioTracks()[0].enabled = !muted;
+                    document.getElementById('mute-btn').classList.toggle('muted', muted);
+                }
+            };
+
+            document.getElementById('end-call-btn').onclick = () => {
+                if (localStream) {
+                    localStream.getTracks().forEach(t => t.stop());
+                    localStream = null;
+                }
+                isCallActive = false;
+                muted = false;
+                document.getElementById('call-controls').style.display = 'none';
+                document.getElementById('call-status').style.display = 'none';
+                document.getElementById('mute-btn').classList.remove('muted');
+                if (friends[currentUser.nickname].includes(currentChat)) {
+                    document.getElementById('call-btn').style.display = 'block';
+                }
+            };
+        }
+
+        // ==== Настройки ====
+        function setupSettings() {
+            document.getElementById('settings-btn').onclick = () => {
+                document.getElementById('settings-panel').style.display = 'block';
+                document.getElementById('avatar-preview').src = currentUser.avatar || '';
+                document.getElementById('theme-select').value = document.body.dataset.theme;
+                document.getElementById('new-nickname').value = currentUser.nickname;
+            };
+
+            document.getElementById('theme-select').onchange = (e) => {
+                document.body.dataset.theme = e.target.value;
+                localStorage.setItem('malina_theme', e.target.value);
+            };
+
+            document.getElementById('avatar-upload').onchange = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const dataUrl = ev.target.result;
+                        currentUser.avatar = dataUrl;
+                        users[currentUser.email].avatar = dataUrl;
+                        localStorage.setItem('malina_current', JSON.stringify(currentUser));
+                        localStorage.setItem('malina_users', JSON.stringify(users));
+                        document.getElementById('avatar-preview').src = dataUrl;
+                        loadFriendsAndRequests();
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            document.getElementById('change-nick-btn').onclick = () => {
+                const newNick = document.getElementById('new-nickname').value.trim();
+                if (!newNick || newNick === currentUser.nickname) return;
+                if (Object.values(users).some(u => u.nickname === newNick && !u.bot)) {
+                    document.getElementById('nick-status').textContent = 'Ник уже занят';
+                    return;
+                }
+
+                // Обновляем все упоминания
+                const oldNick = currentUser.nickname;
+                users[currentUser.email].nickname = newNick;
+                currentUser.nickname = newNick;
+
+                // Обновляем друзей
+                Object.keys(friends).forEach(key => {
+                    if (friends[key].includes(oldNick)) {
+                        friends[key] = friends[key].map(n => n === oldNick ? newNick : n);
+                    }
+                });
+
+                // Обновляем заявки
+                Object.keys(friendRequests).forEach(key => {
+                    if (friendRequests[key].includes(oldNick)) {
+                        friendRequests[key] = friendRequests[key].map(n => n === oldNick ? newNick : n);
+                    }
+                });
+                if (friendRequests[oldNick]) {
+                    friendRequests[newNick] = friendRequests[oldNick];
+                    delete friendRequests[oldNick];
+                }
+
+                localStorage.setItem('malina_users', JSON.stringify(users));
+                localStorage.setItem('malina_current', JSON.stringify(currentUser));
+                localStorage.setItem('malina_friends', JSON.stringify(friends));
+                localStorage.setItem('malina_friend_requests', JSON.stringify(friendRequests));
+
+                loadFriendsAndRequests();
+                document.getElementById('nick-status').textContent = 'Ник успешно изменён!';
+                document.getElementById('nick-status').style.color = '#a0ffa0';
+            };
+
+            document.getElementById('logout-btn').onclick = () => {
+                localStorage.removeItem('malina_current');
+                localStorage.removeItem('malina_ip');
+                location.reload();
+            };
+        }
+
+        function loadTheme() {
+            const saved = localStorage.getItem('malina_theme') || 'malina';
+            document.body.dataset.theme = saved;
+        }
+    </script>
+</body>
+</html>
